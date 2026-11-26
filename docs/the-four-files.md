@@ -139,6 +139,26 @@ deployment shares. Rolling back a deployment does not roll back a flag definitio
 from the file is deleted by the cleanup after a later successful deployment; see
 [Deployment and rollback](deployment-and-rollback.md#cleaning-up-old-sets).
 
+### Naming and using a flag
+
+A few conventions keep flags findable and safe to switch:
+
+- **Name it after the owner, the work item and the behaviour**, for example
+  `Payments4711ExpressShipping`: a team prefix, the id of the work item or feature that introduced
+  the flag, and a descriptive name. Only letters and digits are allowed, so no separators. Leave
+  out suffixes such as `Enabled` or `Toggle`. The app prefix is added for you. The examples on this
+  page use short names for readability.
+- **Do not rename an existing flag.** A new name is a new flag: the state that was set per
+  environment in the store is lost.
+- **Start new flags off.** Leave out `enabled`, or set it to `false`, and switch the flag on per
+  environment in the store.
+- **Write the name once**, as a constant, and use that constant everywhere: in the checks, and in
+  a frontend for both the menu item and the route. A typo in a string compiles fine and silently
+  reads as off.
+- **Fail closed.** A flag that is unknown, missing or not loaded means off. Do not default to on in
+  code, such as `?? true` or a fallback that returns `true`.
+- **Test both paths**: the behaviour with the flag on and with the flag off.
+
 ## Circuit breaker flags
 
 `AppConfiguration.CircuitBreakerFlags.json` has exactly the same format and rules as the feature
@@ -173,12 +193,23 @@ on, and off again, in production:
 - **Have the plumbing in place before the feature goes live**: the flag in the file, the constant
   in the code, the check, and a test with the flag on and off. Adding a flag during an incident is
   a deployment, which is what the flag should have saved you.
-- **Look for places that are hard to flag before you start**, such as generated code, database
-  migrations or a contract that other systems already consume. Those changes cannot be switched
-  off, so they must be compatible with both states.
-- **Remove the flag once the feature is settled**: first the check in the code, then, in a later
-  deployment, the flag from the file. The other way round, the code finds no flag and sees it as
-  off.
+- **Check that the change can be flagged before it goes live**, not when it has to be switched
+  off. Look for places that are hard to flag, such as generated code, a value fixed in a model or
+  entity, a database schema or constraint, or a contract that other systems already consume, and
+  walk through the interfaces with external parties. If the change itself cannot be switched, flag
+  it where it leaves the system, for example where the outgoing message is built, or make it
+  compatible with both states. Finding out during an incident leaves only a paused rollout or a
+  hotfix.
+- **Remove the flag once the feature is on everywhere and settled.** Never remove the flag from the
+  file before the checks in the code: the code finds no flag and sees it as off. Two orders work:
+  - *Two steps*: first the checks and the constant, then, in a later deployment, the flag from the
+    file. The safe choice when other versions still read the flag: another app or job that shares
+    the store, a slot or region that is updated later, or a rollback further back than the previous
+    deployment.
+  - *One step*: the checks, the constant and the flag in one change. Fine when the app is the only
+    reader and its flags are imported with its release, as in this pipeline: the cleanup keeps a
+    removed flag while the previous deployment is live or the rollback target, so a rollback still
+    finds it; see [Cleaning up old sets](deployment-and-rollback.md#cleaning-up-old-sets).
 
 ## Application parameters
 

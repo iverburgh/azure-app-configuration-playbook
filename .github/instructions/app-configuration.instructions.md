@@ -15,6 +15,9 @@ applyTo: 'app-configuration/**, pipelines/**'
   only `{ "uri": "https://<vault>.vault.azure.net/secrets/<name>" }`.
 - A flag's `enabled` only applies when the flag is created. After that the state in the store wins;
   toggling is an operational action, not a code change.
+- New feature flags start off. Name them `<TeamPrefix><WorkItemId><Behaviour>`, never rename an
+  existing flag, keep the name in one constant in code, treat an unknown flag as off and test both
+  paths. See `docs/the-four-files.md`.
 - Labels are deployment identifiers (the build number). Never import under the `feature-flag`,
   `circuit-breaker` or `app-parameter` labels, and never delete the configuration set that the
   staging slot points at: it is the rollback target.
